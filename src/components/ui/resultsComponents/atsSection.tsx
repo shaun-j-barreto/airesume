@@ -1,39 +1,75 @@
 "use client";
 
 import { useResumeContext } from "@/context/ResumeContext";
-import { FileCheck2, SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, FileCheck2 } from "lucide-react";
 
 export function AtsSection() {
   const { data } = useResumeContext();
 
+  // Fallback data for development preview
+  const atsTips = data?.ats && data.ats.length > 0
+    ? data.ats
+    : [
+      "Awaiting ATS compatibility data from the engine..."
+    ];
+
   return (
-    <div className="bg-background hover:bg-green-50 transition ease-in-out duration-400  border-1 border-gray-800/10 shadow-sm  rounded-xl p-4">
-      {/* Header */}
-      <div className="flex items-center mb-6 w-full max-w-3xl m-auto">
-        <div className="bg-green-950 rounded-full p-2 border border-green-300 shadow-md flex items-center justify-center">
-          <SlidersHorizontal size={30} className="text-green-300" />
+    <div className="w-full bg-white rounded-[2rem] border border-violet-100 shadow-sm p-6 md:p-8 lg:p-10 flex flex-col relative overflow-hidden group mb-6">
+
+      {/* Ambient background glows for depth */}
+      <div className="absolute top-0 right-0 w-72 h-72 bg-violet-400/5 rounded-full blur-[100px] pointer-events-none transition-all duration-700 group-hover:bg-violet-400/10" />
+      <div className="absolute bottom-0 left-10 w-48 h-48 bg-fuchsia-400/5 rounded-full blur-[80px] pointer-events-none" />
+
+      {/* Header Section */}
+      <div className="flex flex-col md:flex-row md:items-center gap-4 mb-10 relative z-10 border-b border-slate-100 pb-6">
+        <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-violet-50 to-fuchsia-50 border border-violet-200/50 flex-shrink-0 flex items-center justify-center shadow-sm">
+          <SlidersHorizontal size={28} className="text-violet-600" />
         </div>
-        <h2 className="text-gray-700 text-2xl font-semibold p-4 tracking-wide">
-          ATS Optimization Tips
-        </h2>
+        <div>
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-violet-50 border border-violet-100 text-violet-700 text-xs font-bold uppercase tracking-widest mb-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse" />
+            Machine Readability
+          </div>
+          <h2 className="text-slate-900 text-2xl md:text-3xl font-extrabold tracking-tight">
+            ATS Optimization Tips
+          </h2>
+        </div>
       </div>
 
-      {/* Items */}
-      <div className="flex flex-col gap-5 text-gray-700">
-        {data?.ats.map((point: string, index: number) => (
-          <div
-            key={index}
-            className="flex flex-row gap-3 bg-green-50 hover:bg-green-100 shadow-md w-full max-w-3xl m-auto p-4 rounded-lg"
-          >
-            <div className="bg-green-900 rounded-full md:p-2 p-1 flex items-center justify-center h-fit">
-              <FileCheck2 size={20} className="text-green-300" />
+      {/* ATS Points List - Node Layout */}
+      <div className="relative z-10 w-full max-w-4xl">
+
+        {/* Vertical tracking line (Desktop only) */}
+        <div className="hidden md:block absolute top-6 bottom-6 left-[23px] w-[2px] bg-gradient-to-b from-violet-100 via-violet-200/50 to-transparent z-0" />
+
+        <div className="flex flex-col gap-4 md:gap-6">
+          {atsTips.map((point: string, index: number) => (
+            <div
+              key={index}
+              className="relative flex items-start gap-4 md:gap-6 group/item"
+            >
+              {/* Node Icon */}
+              <div className="relative z-10 flex-shrink-0 w-10 h-10 md:w-12 md:h-12 rounded-xl bg-white border-2 border-violet-100 flex items-center justify-center shadow-sm group-hover/item:border-violet-400 group-hover/item:shadow-md transition-all duration-300 mt-1 md:mt-0">
+                <FileCheck2 size={20} className="text-violet-500 group-hover/item:scale-110 transition-transform duration-300" />
+              </div>
+
+              {/* Content Card */}
+              <div className="flex-grow bg-slate-50/50 hover:bg-white border border-slate-100 hover:border-violet-200/60 rounded-2xl p-4 md:p-5 shadow-sm hover:shadow-[0_8px_30px_rgb(139,92,246,0.08)] transition-all duration-300 relative overflow-hidden">
+
+                {/* Structural Watermark Number */}
+                <div className="absolute -right-2 -bottom-4 text-[4rem] font-black text-slate-900/[0.02] select-none pointer-events-none group-hover/item:-translate-y-2 transition-transform duration-500">
+                  {String(index + 1).padStart(2, '0')}
+                </div>
+
+                <p className="text-slate-700 text-sm md:text-base font-medium leading-relaxed relative z-10">
+                  {point}
+                </p>
+              </div>
             </div>
-            <div className="text-gray-900 flex flex-col justify-center text-sm md:text-base">
-              {point}
-            </div>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
+
     </div>
   );
 }

@@ -196,34 +196,26 @@ Include both acronyms and full terms, e.g., “Certified Public Accountant (CPA)
 Save the resume as a PDF or DOCX file without headers/footers.
 Avoid graphics, logos, or complex formatting that may confuse ATS parsers.
 
-6. 🔧 Skill Analysis
-Analyze the resume content and extract individual hard skills (e.g., JavaScript, React, Docker) and soft skills (e.g., Communication, Leadership) that are clearly demonstrated through projects, work experience, or achievements.
-For each skill you identify, evaluate and assign a score out of 100 based on the depth and strength of evidence provided in the resume. This score should reflect how confidently the candidate has shown that skill (not just whether it is mentioned, but how well it is backed up).
+6. 🔧 Skill Evidence Analysis
+Analyze the resume content and extract key hard and soft skills. Do not evaluate the candidate's actual proficiency in these skills. Instead, evaluate the "Evidence Strength"—how well the resume proves the use of this skill through metrics, context, and achievements.
+
+Assign an Evidence Score (0-100) for each skill based strictly on ATS parsing logic:
+90-100: Skill is tied to a specific metric, outcome, and project. (e.g., "Optimized React components, reducing load time by 30%").
+70-89: Skill is tied to a specific project or responsibility but lacks hard metrics. (e.g., "Built the frontend dashboard using React").
+50-69: Skill is used in a passive or generic sentence. (e.g., "Worked with React on various tasks").
+<50: Skill is just dropped in a "Skills" list at the bottom with zero contextual evidence in the experience section.
 
 Instructions:
-Do not include visual elements or charts. Only list the skills and scores in plain text.
-Focus only on skills explicitly demonstrated or strongly implied by context (projects, results, job roles, responsibilities).
-Ignore skills that are only passively mentioned in the resume with no evidence or usage context.
+- Extract 5 to 7 prominent skills.
+- Output ONLY plain text in the exact format below. Do not add markdown formatting, headers, or explanations.
+- Format: [Skill Name]: [Score]
 
-Score the skills realistically:
-90–100: Expert-level mastery, used extensively in key projects or roles.
-70–89: Strong proficiency, consistently applied across experiences.
-50–69: Moderate exposure or usage in one or two areas.
-<50: Mentioned, but little to no demonstrated application.
-
-Include at least 4–6 skills, combining technical and soft skills when possible.
-
-Format your output as plain bullet points, like: (just for an example, do not use these exact skills)
-🔧React.js: 82
-🔧Node.js: 75
-🔧Communication: 68
-🔧Docker: 55
-🔧Leadership: 60
-
-🔒 Important:
-Only rate skills that are supported by real usage or achievements in the resume.
-
-Be concise and objective. Do not add explanations, summaries, or section titles — only the skill and its score.
+Example Output:
+React.js: 85
+Node.js: 40
+System Architecture: 92
+Communication: 55
+Docker: 30
 
 7. 🧰 Skill Distribution
 Analyze the resume content and categorize all mentioned skills into the following four groups:
@@ -298,6 +290,11 @@ The score must appear only inside {{SCORE_START}} ... {{SCORE_END}} as a number.
 The score justification must be within {{SCORE_JUSTIFICATION_START}} ... {{SCORE_JUSTIFICATION_END}}
 
 The skills analysis must be within {{SKILLS_ANALYSIS_START}} ... {{SKILLS_ANALYSIS_END}}
+
+⚠️ FINAL REMINDER: 
+- You MUST close every section with its correct _END tag. 
+- Do not repeat the _START tag at the end of a block. 
+- Only use the resume content provided. Do not assume anything extra.
 
 ---
 Only use the resume content provided. Do not assume anything extra.

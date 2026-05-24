@@ -1,73 +1,109 @@
 import { useResumeContext } from "@/context/ResumeContext";
+import { CustomPieTooltipProps } from "@/types/customtooltip";
 import { ChartPie } from "lucide-react";
 import { Cell, Pie, PieChart, Tooltip, ResponsiveContainer } from "recharts";
 
-const COLORS = ["#b946f2", "#acccff", "#fcb995", "#fc80d2"];
+// A cohesive, warm palette that matches the landing page theme
+const THEME_COLORS = [
+  "#ea580c", // Deep Orange (Technical)
+  "#f59e0b", // Amber (Soft Skills)
+  "#fb923c", // Light Orange (Industry)
+  "#94a3b8", // Slate (Certifications)
+];
+
 export default function SkillDistributionPieChart() {
   const { data } = useResumeContext();
+
+  // Fallback data for empty states
+  const chartData = data?.skillDistribution && data.skillDistribution.length > 0
+    ? data.skillDistribution
+    : [
+      { name: "Technical Skills", value: 40 },
+      { name: "Soft Skills", value: 30 },
+      { name: "Industry Knowledge", value: 20 },
+      { name: "Certifications", value: 10 },
+    ];
+
   return (
-    <div className="relative w-full h-[550px] bg-background border-1 border-gray-800/10 hover:bg-orange-50 transition ease-in-out duration-400 shadow-sm rounded-xl p-4">
-      <div className="flex items-center mb-6 w-full max-w-3xl m-auto">
-        <div className="bg-gray-800 rounded-full p-2 border shadow-md flex items-center justify-center">
-          <ChartPie size={30} className="text-orange-200" />
+    <div className="w-full bg-white rounded-[2rem] border border-orange-100 shadow-sm p-6 md:p-8 flex flex-col relative overflow-hidden group h-[500px]">
+
+      {/* Ambient background glow */}
+      <div className="absolute bottom-0 left-0 w-64 h-64 bg-orange-400/5 rounded-full blur-3xl pointer-events-none transition-all duration-700 group-hover:bg-orange-400/10" />
+
+      {/* Header Section */}
+      <div className="flex items-start gap-4 mb-2 relative z-10">
+        <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-100 flex-shrink-0 flex items-center justify-center shadow-sm">
+          <ChartPie size={24} className="text-orange-600" />
         </div>
-        <h2 className="text-gray-900 text-2xl font-semibold p-4 tracking-wide">
-          Skill Distribution
-        </h2>
+        <div className="flex flex-col">
+          <h2 className="text-slate-900 text-2xl font-bold tracking-tight">
+            Profile Distribution
+          </h2>
+          <p className="text-sm font-medium text-slate-500 mt-0.5">
+            The thematic balance of your resume content.
+          </p>
+        </div>
       </div>
-      <ResponsiveContainer
-        width="100%"
-        height="100%"
-        className="-top-30 relative"
-      >
-        <PieChart width={500} height={400}>
-          <Tooltip content={PieTooltip} />
-          <Pie
-            data={data?.skillDistribution}
-            cx="50%"
-            cy="50%"
-            innerRadius={80}
-            outerRadius={140}
-            fill="#d8b484"
-            paddingAngle={5}
-            dataKey="value"
-          >
-            {data?.skillDistribution.map((entry, index) => (
-              <Cell
-                key={`cell-${entry.name}`}
-                fill={COLORS[index % COLORS.length]}
-              />
-            ))}
-          </Pie>
-        </PieChart>
-      </ResponsiveContainer>
-      <div className="flex flex-wrap justify-center gap-2 md:gap-4 -mt-50 md:ml-25 m-10 text-base text-gray-900">
-        {data?.skillDistribution.map((entry, index) => (
-          <div
-            key={entry.name}
-            className="flex items-center gap-2 w-[45%] m-auto"
-          >
-            <span
-              className="w-4 h-4 rounded-full"
-              style={{ backgroundColor: COLORS[index % COLORS.length] }}
+
+      {/* Chart Area */}
+      <div className="flex-grow w-full relative z-10 min-h-0">
+        <ResponsiveContainer width="100%" height="100%">
+          <PieChart>
+            <Tooltip content={<CustomPieTooltip />} />
+            <Pie
+              data={chartData}
+              cx="50%"
+              cy="50%"
+              innerRadius={70}
+              outerRadius={110}
+              paddingAngle={3}
+              dataKey="value"
+              stroke="none"
+            >
+              {chartData.map((entry, index) => (
+                <Cell
+                  key={`cell-${entry.name}`}
+                  fill={THEME_COLORS[index % THEME_COLORS.length]}
+                  className="hover:opacity-80 transition-opacity duration-300 outline-none"
+                />
+              ))}
+            </Pie>
+          </PieChart>
+        </ResponsiveContainer>
+      </div>
+
+      {/* Custom Grid Legend */}
+      <div className="grid grid-cols-2 gap-x-2 gap-y-4 mt-4 relative z-10">
+        {chartData.map((entry, index) => (
+          <div key={entry.name} className="flex items-center gap-2.5">
+            <div
+              className="w-3 h-3 rounded-full shadow-sm flex-shrink-0"
+              style={{ backgroundColor: THEME_COLORS[index % THEME_COLORS.length] }}
             />
-            <span>{entry.name}</span>
+            <span className="text-sm font-semibold text-slate-700 truncate">
+              {entry.name}
+            </span>
+            <span className="text-sm font-bold text-slate-400 ml-auto pr-2">
+              {entry.value}%
+            </span>
           </div>
         ))}
       </div>
+
     </div>
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const PieTooltip = ({ active, payload }: any) => {
+// Light theme tooltip matching the other components
+const CustomPieTooltip = ({ active, payload }: CustomPieTooltipProps) => {
   if (active && payload && payload.length) {
     return (
-      <div className="bg-neutral-900 border border-orange-200/50 rounded-lg p-3 shadow-elevated">
-        <p className="text-foreground font-medium">{payload[0].name}</p>
-        <p className="text-orange-300">
-          <span className="font-semibold">{payload[0].value}%</span>
-        </p>
+      <div className="bg-white/95 backdrop-blur-md border border-orange-200 rounded-xl p-3 shadow-lg">
+        <p className="text-slate-900 font-bold text-sm mb-1">{payload[0].name}</p>
+        <div className="flex items-center gap-1.5">
+          <span className="text-slate-500 text-xs font-medium">Content Focus:</span>
+          <span className="text-orange-600 font-black text-sm">{payload[0].value}%</span>
+        </div>
       </div>
     );
   }

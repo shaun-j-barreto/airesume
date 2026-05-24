@@ -105,101 +105,102 @@ export function AnalyzeResumeModal() {
   return (
     <div className="md:py-15 py-5 flex items-center justify-center">
       <Modal>
-        <ModalTrigger className="bg-orange-500/60 transition duration-400 md:px-6 px-4 py-1 text-lg md:text-2xl cursor-pointer font-medium rounded-md  shadow-lg flex justify-center group/modal-btn z-80 relative overflow-hidden">
-          {/* The Text - Changed to white for better contrast against the solid orange */}
-          <span className="text-gray-900 tracking-widest font-semibold group-hover/modal-btn:-translate-y-20 text-center transition duration-500">
+        {/* Main CTA Trigger aligned with Hero Section aesthetics */}
+        <ModalTrigger className="bg-gradient-to-r from-orange-500 to-orange-600 transition-all duration-300 md:px-10 px-8 py-3 md:py-4 text-lg md:text-xl cursor-pointer rounded-full shadow-[0_8px_30px_rgba(234,88,12,0.3)] flex justify-center group/modal-btn relative overflow-hidden hover:shadow-[0_8px_30px_rgba(234,88,12,0.5)] z-50">
+          <span className="text-white tracking-wide font-bold group-hover/modal-btn:-translate-y-20 text-center transition duration-500">
             Analyze Resume
           </span>
-
-          {/* The Icon Container */}
-          <div className="translate-y-20 group-hover/modal-btn:translate-y-0 flex items-center justify-center absolute inset-0 transition duration-500 z-60 text-gray-900">
-            <FileUp className="w-6 h-6 md:w-8 md:h-8" />
+          <div className="translate-y-20 group-hover/modal-btn:translate-y-0 flex items-center justify-center absolute inset-0 transition duration-500 z-60 text-white">
+            <FileUp className="w-6 h-6 md:w-7 md:h-7" />
           </div>
         </ModalTrigger>
 
-        <ModalBody className="overflow-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <ModalContent>
-            <h4 className="text-xl md:text-3xl text-gray-900 font-bold text-center md:mb-8 mb-4 mt-2">
-              Analyze Your Resume with AI
-            </h4>
-            <div className="grid grid-cols-2 gap-2">
-              <div className="flex flex-col col-span-2 md:col-span-1">
-                <label
-                  htmlFor="role"
-                  className="text-gray-900 text-sm md:text-base mb-0.5 font-medium"
-                >
-                  Job Role / Position
+        <ModalBody className="overflow-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden bg-white/95 backdrop-blur-xl border border-orange-100 rounded-[2rem] shadow-2xl">
+          <ModalContent className="p-4 md:p-6">
+
+            {/* Modal Header */}
+            <div className="text-center mb-8">
+              <h4 className="text-2xl md:text-3xl font-extrabold text-slate-900 tracking-tight mb-2">
+                Configure <span className="bg-gradient-to-r from-[#ff7f3b] to-[#ea580c] bg-clip-text text-transparent">Analysis</span>
+              </h4>
+              <p className="text-sm md:text-base text-slate-500 font-medium">
+                Provide context to calibrate the AI scoring engine for your specific target role.
+              </p>
+            </div>
+
+            {/* Form Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-6">
+
+              <div className="flex flex-col w-full">
+                <label htmlFor="role" className="text-slate-700 text-sm font-bold mb-1.5 ml-1">
+                  Job Role / Position <span className="text-orange-500">*</span>
                 </label>
                 <input
                   id="role"
-                  className="bg-white px-3 py-2 text-zinc-900 text-sm md:text-base md:mb-1.5 mb-2 rounded-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  className="w-full bg-slate-50/50 px-4 py-3 text-slate-900 text-sm md:text-base rounded-xl border border-orange-200/60 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400/50 focus:border-orange-500 transition-all placeholder:text-slate-400"
                   placeholder="e.g. Software Engineer, Data Scientist"
                   onChange={(e) => setRole(e.target.value)}
                 />
               </div>
-              <div className="flex flex-col col-span-2 md:col-span-1">
-                <label
-                  htmlFor="experience"
-                  className="text-gray-900 text-sm md:text-base mb-0.5 font-medium"
-                >
-                  Job Experience
+
+              <div className="flex flex-col w-full">
+                <label htmlFor="experience" className="text-slate-700 text-sm font-bold mb-1.5 ml-1">
+                  Years of Experience <span className="text-orange-500">*</span>
                 </label>
                 <input
                   id="experience"
-                  className="bg-white px-3 py-2 text-zinc-900 text-sm md:text-base md:mb-1.5 mb-2 rounded-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
+                  className="w-full bg-slate-50/50 px-4 py-3 text-slate-900 text-sm md:text-base rounded-xl border border-orange-200/60 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400/50 focus:border-orange-500 transition-all placeholder:text-slate-400"
                   placeholder="e.g. 1, 3, 5 years"
                   onChange={(e) => setExperience(e.target.value)}
                 />
               </div>
-              <div className="flex flex-col col-span-2 md:col-span-1">
-                <label
-                  htmlFor="domain"
-                  className="text-gray-900 text-sm md:text-base mb-0.5 font-medium"
-                >
-                  Industry / Domain
+
+              <div className="flex flex-col w-full">
+                <label htmlFor="domain" className="text-slate-700 text-sm font-bold mb-1.5 ml-1">
+                  Industry / Domain <span className="text-orange-500">*</span>
                 </label>
                 <input
                   id="domain"
-                  className="bg-white px-3 py-2 text-zinc-900 text-sm md:text-base md:mb-1.5 mb-2 rounded-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  placeholder="e.g. Finance, Healthcare, Tech"
+                  className="w-full bg-slate-50/50 px-4 py-3 text-slate-900 text-sm md:text-base rounded-xl border border-orange-200/60 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400/50 focus:border-orange-500 transition-all placeholder:text-slate-400"
+                  placeholder="e.g. Finance, Healthcare, SaaS"
                   onChange={(e) => setDomain(e.target.value)}
                 />
               </div>
-              <div className="flex flex-col col-span-2 md:col-span-1">
-                <label
-                  htmlFor="targetCompany"
-                  className="text-gray-900 text-sm md:text-base mb-0.5 font-medium"
-                >
-                  Target Company (optional)
+
+              <div className="flex flex-col w-full">
+                <label htmlFor="targetCompany" className="text-slate-700 text-sm font-bold mb-1.5 ml-1">
+                  Target Company <span className="text-slate-400 font-normal text-xs">(Optional)</span>
                 </label>
                 <input
                   id="targetCompany"
-                  className="bg-white px-3 py-2 text-zinc-900 text-sm md:text-base md:mb-1.5 mb-2 rounded-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  placeholder="e.g. Google, Amazon"
+                  className="w-full bg-slate-50/50 px-4 py-3 text-slate-900 text-sm md:text-base rounded-xl border border-orange-200/60 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400/50 focus:border-orange-500 transition-all placeholder:text-slate-400"
+                  placeholder="e.g. Google, Stripe, Amazon"
                   onChange={(e) => setTargetCompany(e.target.value)}
                 />
               </div>
-              <div className="flex flex-col col-span-2">
-                <label
-                  htmlFor="jobDescription"
-                  className="text-gray-900 text-sm md:text-base mb-0.5 font-medium"
-                >
-                  Job Description (optional)
+
+              <div className="flex flex-col md:col-span-2 w-full">
+                <label htmlFor="jobDescription" className="text-slate-700 text-sm font-bold mb-1.5 ml-1">
+                  Target Job Description <span className="text-slate-400 font-normal text-xs">(Highly Recommended)</span>
                 </label>
                 <textarea
                   id="jobDescription"
-                  className="bg-white px-3 py-2 text-zinc-900 text-sm md:text-base md:mb-1.5 mb-2 rounded-sm border border-gray-200 focus:outline-none focus:ring-2 focus:ring-orange-400"
-                  placeholder="e.g. Responsibilities, requirements, skills..."
+                  rows={3}
+                  className="w-full bg-slate-50/50 px-4 py-3 text-slate-900 text-sm md:text-base rounded-xl border border-orange-200/60 shadow-sm focus:outline-none focus:ring-2 focus:ring-orange-400/50 focus:border-orange-500 transition-all placeholder:text-slate-400 resize-y"
+                  placeholder="Paste the responsibilities, requirements, and tech stack here..."
                   onChange={(e) => setJobDescription(e.target.value)}
                 />
               </div>
             </div>
-            {/* Updated the FileUpload container to match the light orange theme */}
-            <div className="w-full max-w-4xl mx-auto min-h-80 border-2 border-dashed border-zinc-400 bg-white mt-4 rounded-md">
+
+            {/* Premium File Upload Area */}
+            <div className="w-full mt-8 rounded-2xl overflow-hidden border-2 border-dashed border-orange-300/60 bg-orange-50/30 hover:bg-orange-50/80 transition-colors shadow-inner min-h-[200px]">
               <FileUpload onChange={(files) => setFiles(files)} />
             </div>
+
           </ModalContent>
-          <ModalFooter className="gap-4">
+
+          <ModalFooter className="gap-4 border-t border-slate-100 bg-slate-50/50 px-6 py-4 mt-4">
             <CancelButton />
             <StartButton handleData={handleData} />
           </ModalFooter>
@@ -216,7 +217,7 @@ function CancelButton() {
     <button
       type="button"
       onClick={() => setOpen(false)}
-      className="cursor-pointer px-2 py-1 bg-zinc-800 text-orange-50   transition duration-200 hover:scale-105 rounded-xs text-sm md:text-base w-28"
+      className="cursor-pointer px-6 py-2.5 rounded-xl font-semibold text-slate-600 hover:bg-slate-200 hover:text-slate-900 transition-all duration-200 text-sm md:text-base w-32"
     >
       Cancel
     </button>
@@ -228,7 +229,8 @@ function StartButton({ handleData }: { handleData: () => void }) {
 
   return (
     <button
-      className="cursor-pointer bg-orange-300 text-gray-900  text-sm md:text-base px-2 py-1 rounded-xs  w-28 hover:scale-105 transition duration-200"
+      type="button"
+      className="cursor-pointer px-6 py-2.5 rounded-xl font-bold text-white bg-gradient-to-r from-orange-500 to-orange-600 shadow-[0_4px_14px_0_rgb(234,88,12,0.39)] hover:shadow-[0_6px_20px_rgba(234,88,12,0.23)] hover:scale-[1.02] transition-all duration-200 text-sm md:text-base w-32 flex items-center justify-center gap-2"
       onClick={() => {
         clearData();
         handleData();

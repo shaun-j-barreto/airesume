@@ -2,84 +2,102 @@ import { useResumeContext } from "@/context/ResumeContext";
 import {
   BarChart,
   Bar,
-  Rectangle,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
   ResponsiveContainer,
-  LabelList,
+  Cell,
 } from "recharts";
-import { ChartNoAxesCombined } from "lucide-react";
+import { ChartNoAxesCombined, Pointer } from "lucide-react";
+import { CustomTooltipProps } from "@/types/customtooltip";
 
 export default function SkillAnalysisBarChart() {
   const { data } = useResumeContext();
 
+  // Fallback data for empty states during development/loading
+  const chartData = data?.skillsAnalysis && data.skillsAnalysis.length > 0
+    ? data.skillsAnalysis
+    : [
+      { skill: "Awaiting Data", score: 0 }
+    ];
+
   return (
-    <div className="w-full h-[550px] border border-gray-800/10 bg-background hover:bg-orange-50/60 transition ease-in-out duration-400 shadow-sm rounded-xl p-6 flex flex-col">
-      <div className="flex items-center mb-6 w-full max-w-3xl">
-        <div className="bg-gray-900 rounded-full p-2 shadow-md flex items-center justify-center">
-          <ChartNoAxesCombined size={30} className="text-orange-200" />
+    <div className="w-full bg-white rounded-[2rem] border border-orange-100 shadow-sm p-6 md:p-8 flex flex-col relative overflow-hidden group">
+
+      {/* Ambient background glow */}
+      <div className="absolute top-0 right-0 w-64 h-64 bg-orange-400/5 rounded-full blur-3xl pointer-events-none transition-all duration-700 group-hover:bg-orange-400/10" />
+
+      {/* Header Section */}
+      <div className="flex items-start gap-4 mb-8 relative z-10">
+        <div className="w-12 h-12 rounded-xl bg-orange-50 border border-orange-100 flex-shrink-0 flex items-center justify-center shadow-sm">
+          <ChartNoAxesCombined size={24} className="text-orange-600" />
         </div>
-        <h2 className="text-gray-900 text-2xl font-semibold p-4 tracking-wide">
-          Skill Analysis
-        </h2>
+        <div className="flex flex-col">
+          <h2 className="text-slate-900 text-2xl font-bold tracking-tight">
+            Evidence Strength
+          </h2>
+          <p className="text-sm font-medium text-slate-500 mt-0.5">
+            How well your resume proves each skill to an ATS parser.
+          </p>
+
+          {/* Mobile-only instruction badge */}
+          <div className="mt-3 inline-flex items-center gap-1.5 md:hidden bg-orange-50 border border-orange-100 px-2.5 py-1.5 rounded-lg w-fit shadow-sm">
+            <Pointer size={16} className="text-orange-500" />
+            <span className="text-xs font-bold text-orange-700 uppercase tracking-wider">
+              Tap bars for details
+            </span>
+          </div>
+        </div>
       </div>
 
-      <div className="flex-1 min-h-0 w-full">
+      {/* Chart Container */}
+      <div className="w-full h-[400px] relative z-10">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart
-            data={data?.skillsAnalysis}
-            margin={{
-              top: 20,
-              right: 20,
-              left: -20, // Negative left margin pulls the Y-axis closer to the edge
-              bottom: 0,
-            }}
+            data={chartData}
+            margin={{ top: 20, right: 10, left: -20, bottom: 40 }}
           >
-            {/* Added subtle horizontal grid lines */}
             <CartesianGrid
-              strokeDasharray="3 3"
+              strokeDasharray="4 4"
               vertical={false}
-              stroke="#e5e7eb"
+              stroke="#f1f5f9"
             />
 
             <XAxis
               dataKey="skill"
-              tick={false} // Hides the text labels at the bottom
-              axisLine={{ stroke: "#374151", strokeWidth: 2 }} // Visible X-axis line
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#64748b", fontSize: 12, fontWeight: 600 }}
+              dy={15}
+              angle={-45}
+              textAnchor="end"
             />
 
             <YAxis
-              axisLine={{ stroke: "#374151", strokeWidth: 2 }} // Visible Y-axis line
-              tick={{ fill: "#6b7280", fontSize: 12 }} // Shows 0, 20, 40, etc.
+              axisLine={false}
+              tickLine={false}
+              tick={{ fill: "#94a3b8", fontSize: 12 }}
               domain={[0, 100]}
-              tickCount={6}
+              tickCount={5}
             />
 
             <Tooltip
               content={<CustomTooltip />}
-              cursor={{ fill: "rgba(0, 0, 0, 0.05)" }}
+              cursor={{ fill: "rgba(251, 146, 60, 0.05)" }}
             />
 
             <Bar
               dataKey="score"
-              fill="#F4BB44"
-              radius={[4, 4, 0, 0]}
-              activeBar={
-                <Rectangle fill="orange" stroke="#1f2937" strokeWidth={1} />
-              }
+              radius={[6, 6, 0, 0]}
+              maxBarSize={60}
             >
-              <LabelList
-                dataKey="skill"
-                position="insideBottom"
-                angle={-90}
-                offset={20}
-                fill="#1f2937"
-                fontSize={12}
-                fontWeight={700}
-                style={{ textAnchor: "start", pointerEvents: "none" }}
-              />
+              {chartData.map((entry, index) => (
+                <Cell
+                  key={`cell-${index}`}
+                  fill={entry.score >= 80 ? '#f97316' : entry.score >= 50 ? '#fb923c' : '#fdba74'}
+                />
+              ))}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
@@ -88,14 +106,25 @@ export default function SkillAnalysisBarChart() {
   );
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const CustomTooltip = ({ active, payload, label }: any) => {
+// Custom Tooltip 
+const CustomTooltip = ({ active, payload, label }: CustomTooltipProps) => {
   if (active && payload && payload.length) {
+    const score = payload[0].value;
+
+    let feedback = "No contextual evidence found.";
+    if (score >= 90) feedback = "Strongly proven with metrics.";
+    else if (score >= 70) feedback = "Proven, but lacks hard metrics.";
+    else if (score >= 50) feedback = "Weak evidence. Too passive.";
+
     return (
-      <div className="bg-neutral-900 border border-orange-200/50 rounded-lg p-3 shadow-xl">
-        <p className="text-white font-medium mb-1">{label}</p>
-        <p className="text-orange-300 text-sm">
-          Score: <span className="font-bold">{payload[0].value}%</span>
+      <div className="bg-white/95 backdrop-blur-md border border-orange-200 rounded-xl p-4 shadow-lg min-w-[200px]">
+        <p className="text-slate-900 font-bold text-base mb-2">{label}</p>
+        <div className="flex items-center gap-2 mb-1">
+          <span className="text-slate-500 text-sm font-medium">Evidence Score:</span>
+          <span className="text-orange-600 font-black text-lg">{score}/100</span>
+        </div>
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wide mt-2 pt-2 border-t border-slate-100">
+          {feedback}
         </p>
       </div>
     );
