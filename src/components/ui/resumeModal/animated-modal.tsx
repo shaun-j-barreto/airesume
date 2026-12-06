@@ -1,13 +1,15 @@
 "use client";
+
 import { cn } from "@/lib/utils";
 import { AnimatePresence, motion } from "motion/react";
-import React, {
-  ReactNode,
+import { X } from "lucide-react";
+import {
   createContext,
   useContext,
   useEffect,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 
 interface ModalContextType {
@@ -39,47 +41,85 @@ export function Modal({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-export const ModalTrigger = ({
-  children,
-  className,
-}: {
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea, input, select, [tabindex]:not([tabindex="-1"])';
+
+type ModalBodyProps = {
   children: ReactNode;
   className?: string;
-}) => {
-  const { setOpen } = useModal();
-  return (
-    <button
-      className={cn(
-        "px-8 py-2 rounded-xs text-gray-900 text-center relative overflow-hidden",
-        className,
-      )}
-      onClick={() => setOpen(true)}
-    >
-      {children}
-    </button>
-  );
+  label?: string;
 };
 
 export const ModalBody = ({
   children,
   className,
-}: {
-  children: ReactNode;
-  className?: string;
-}) => {
-  const { open } = useModal();
+  label = "Analyze your resume",
+}: ModalBodyProps) => {
+  const { open, setOpen } = useModal();
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const restoreFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (open) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "auto";
-    }
-  }, [open]);
+    if (!open) return;
 
-  const modalRef = useRef<HTMLDivElement | null>(null);
-  const { setOpen } = useModal();
-  useOutsideClick(modalRef, () => setOpen(false));
+    restoreFocusRef.current =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const focusTimer = window.setTimeout(() => {
+      const preferred = panelRef.current?.querySelector<HTMLElement>(
+        "input, textarea, select",
+      );
+      const first =
+        preferred ??
+        panelRef.current?.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      first?.focus();
+    }, 60);
+
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab" || !panelRef.current) return;
+
+      const focusable = Array.from(
+        panelRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR),
+      ).filter((element) => element.offsetParent !== null);
+
+      if (focusable.length === 0) {
+        event.preventDefault();
+        return;
+      }
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const current = document.activeElement;
+
+      if (event.shiftKey && current === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && current === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      window.clearTimeout(focusTimer);
+      document.body.style.overflow = previousOverflow;
+      restoreFocusRef.current?.focus();
+    };
+  }, [open, setOpen]);
 
   return (
     <AnimatePresence>
@@ -88,30 +128,51 @@ export const ModalBody = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          // Removed expensive 3D perspective classes
-          className="fixed inset-0 h-full w-full flex items-center justify-center z-100"
+          transition={{ duration: 0.18 }}
+          className="fixed inset-0 z-[100] overflow-y-auto"
         >
-          <Overlay />
+          <div
+            role="presentation"
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 bg-ink/40 backdrop-blur-[2px]"
+          />
 
-          <motion.div
-            ref={modalRef}
-            className={cn(
-              "min-h-[50%] max-h-[95%] md:max-w-[60%] max-w-[95%] bg-white border-2 border-gray-800/10 shadow-md rounded-sm relative z-50 flex flex-col flex-1 overflow-hidden",
-              className,
-            )}
-            // Replaced rotateX and deep scaling with performant 2D translations
-            initial={{ opacity: 0, scale: 0.95, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 20 }}
-            transition={{
-              type: "spring",
-              stiffness: 300,
-              damping: 24,
-            }}
+          <div
+            role="presentation"
+            onClick={() => setOpen(false)}
+            className="relative flex min-h-full items-start justify-center px-4 py-8 sm:items-center sm:py-12"
           >
-            <CloseIcon />
-            {children}
-          </motion.div>
+            <motion.div
+              ref={panelRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label={label}
+              onClick={(event) => event.stopPropagation()}
+              initial={{ opacity: 0, y: 16, scale: 0.985 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{
+                opacity: 0,
+                y: 12,
+                scale: 0.99,
+                transition: { duration: 0.15, ease: "easeOut" },
+              }}
+              transition={{ type: "spring", stiffness: 320, damping: 28 }}
+              className={cn(
+                "relative z-10 my-auto w-full max-w-2xl border border-hairline bg-surface paper-shadow",
+                className,
+              )}
+            >
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label="Close dialog"
+                className="absolute right-3 top-3 z-20 flex h-8 w-8 items-center justify-center border border-hairline bg-surface text-muted transition-colors hover:border-ink hover:text-ink"
+              >
+                <X className="h-4 w-4" aria-hidden />
+              </button>
+              {children}
+            </motion.div>
+          </div>
         </motion.div>
       )}
     </AnimatePresence>
@@ -126,9 +187,7 @@ export const ModalContent = ({
   className?: string;
 }) => {
   return (
-    <div className={cn("flex flex-col flex-1 p-4 md:p-10 text-sm md:text-base", className)}>
-      {children}
-    </div>
+    <div className={cn("flex flex-col p-6 md:p-8", className)}>{children}</div>
   );
 };
 
@@ -140,71 +199,13 @@ export const ModalFooter = ({
   className?: string;
 }) => {
   return (
-    <div className={cn("flex justify-end p-4 bg-white z-100", className)}>
+    <div
+      className={cn(
+        "flex items-center justify-end gap-2 border-t border-hairline bg-canvas/40 px-6 py-4 md:px-8",
+        className,
+      )}
+    >
       {children}
     </div>
   );
-};
-
-const Overlay = ({ className }: { className?: string }) => {
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      // Applied blur as a static CSS class rather than an animated property
-      className={`fixed inset-0 h-full w-full bg-white/50 backdrop-blur-md z-50 ${className}`}
-    ></motion.div>
-  );
-};
-
-const CloseIcon = () => {
-  const { setOpen } = useModal();
-  return (
-    <button
-      onClick={() => setOpen(false)}
-      className="absolute md:top-4 top-2 md:right-4 right-2 group"
-    >
-      <svg
-        xmlns="http://www.w3.org/2000/svg"
-        width="30"
-        height="30"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        className="text-zinc-800 cursor-pointer bg-orange-300 h-6 w-6 rounded-full p-1 "
-      >
-        <path stroke="none" d="M0 0h24v24H0z" fill="none" />
-        <path d="M18 6l-12 12" />
-        <path d="M6 6l12 12" />
-      </svg>
-    </button>
-  );
-};
-
-export const useOutsideClick = (
-  ref: React.RefObject<HTMLDivElement | null>,
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-function-type
-  callback: Function,
-) => {
-  useEffect(() => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const listener = (event: any) => {
-      if (!ref.current || ref.current.contains(event.target)) {
-        return;
-      }
-      callback(event);
-    };
-
-    document.addEventListener("mousedown", listener);
-    document.addEventListener("touchstart", listener);
-
-    return () => {
-      document.removeEventListener("mousedown", listener);
-      document.removeEventListener("touchstart", listener);
-    };
-  }, [ref, callback]);
 };
