@@ -1,191 +1,105 @@
 import { NextResponse } from "next/server";
-// import pdfparse from "pdf-parse";
-import { GoogleGenAI } from "@google/genai";
-import { resumePrompt } from "./aiResumePrompt";
+import {
+  analysisCache,
+  getClientKey,
+  hashAnalysisKey,
+  rateLimiter,
+} from "@/lib/analyzer/cache";
+import { AppError } from "@/lib/analyzer/errors";
+import { parseAnalyzeRequest } from "@/lib/analyzer/extract";
+import { analyzeResume } from "@/lib/analyzer";
+import { logEvent } from "@/lib/analyzer/log";
+import type { ApiErrorBody, AnalyzeResponse } from "@/lib/analyzer/types";
 
-const ai = new GoogleGenAI({});
-export async function POST(request: Request) {
-  try {
-    const formData = await request.formData();
-    const role = formData.get("role") as string;
-    const experience = formData.get("experience") as string;
-    const domain = formData.get("domain") as string;
-    const targetCompany = formData.get("targetCompany") as string;
-    const jobDescription = formData.get("jobDescription") as string;
-    const file = formData.get("file") as File;
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
-    const buffer = await file.arrayBuffer();
-    const rawData = Buffer.from(buffer);
+function jsonError(
+  status: number,
+  body: ApiErrorBody,
+  headers?: Record<string, string>,
+): NextResponse<ApiErrorBody> {
+  return NextResponse.json(body, { status, headers });
+}
 
-    const pdfparse = (await import("pdf-parse/lib/pdf-parse.js")).default;
-    const fileData = await pdfparse(rawData);
+function getErrorName(error: unknown): string {
+  return error instanceof Error ? error.name : "UnknownError";
+}
 
-    const prompt = resumePrompt(
-      role,
-      experience,
-      domain,
-      targetCompany,
-      jobDescription,
-      fileData.text,
-    );
-    console.log(role, experience, domain, targetCompany, jobDescription);
+export async function POST(request: Request): Promise<NextResponse> {
+  const clientKey = getClientKey(request);
+  const limit = rateLimiter.check(clientKey);
 
-    const response = await ai.models.generateContent({
-      model: "gemini-3-flash-preview",
-      contents: prompt,
-      generationConfig: {
-        temperature: 0.2,
+  if (!limit.allowed) {
+    logEvent("rate_limited", { retryAfterSeconds: limit.retryAfterSeconds });
+    return jsonError(
+      429,
+      {
+        error: "Too many analyses. Please wait a few minutes and retry.",
+        code: "RATE_LIMITED",
+        retryAfter: limit.retryAfterSeconds,
       },
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } as any);
-
-    const aiText = response.text || "";
-
-    console.log("AI response:", response.text);
-
-    const regexMap = {
-      scoreMatch: /{{SCORE_START}}([\s\S]*?){{SCORE_END}}/,
-      scoreJustificationMatch:
-        /{{SCORE_JUSTIFICATION_START}}([\s\S]*?){{SCORE_JUSTIFICATION_END}}/,
-      strengthMatch: /{{STRENGHTS_START}}([\s\S]*?){{STRENGHTS_END}}/,
-      missingMatch: /{{MISSING_START}}([\s\S]*?){{MISSING_END}}/,
-      improvementMatch: /{{IMPROVEMENT_START}}([\s\S]*?){{IMPROVEMENT_END}}/,
-      atsMatch: /{{ATS_START}}([\s\S]*?){{ATS_END}}/,
-      skillsAnalysisMatch:
-        /{{SKILLS_ANALYSIS_START}}([\s\S]*?){{SKILLS_ANALYSIS_END}}/,
-      skillDistributionMatch:
-        /{{SKILL_DISTRIBUTION_START}}([\s\S]*?){{SKILL_DISTRIBUTION_END}}/,
-    };
-
-    const matches = Object.fromEntries(
-      Object.entries(regexMap).map(([key, regex]) => [
-        key,
-        aiText.match(regex),
-      ]),
-    );
-
-    const strengthText = extractSection(matches.strengthMatch);
-    const missingText = extractSection(matches.missingMatch);
-    const improvementText = extractSection(matches.improvementMatch);
-    const atsText = extractSection(matches.atsMatch);
-    const scoreText = extractSection(matches.scoreMatch);
-    const scoreJustification = extractSection(matches.scoreJustificationMatch);
-    const skillsAnalysisText = extractSection(matches.skillsAnalysisMatch);
-    const skillDistributionText = extractSection(
-      matches.skillDistributionMatch,
-    );
-
-    const strengths = splitPoints(strengthText, "🔍");
-    const missing = splitPoints(missingText, "⚠️");
-    const improvement = splitPoints(improvementText, "📈");
-    const ats = splitPoints(atsText, "📋");
-    const skillsAnalysis = parseSkillsAnalysis(skillsAnalysisText);
-    const skillDistribution = parseSkillDistribution(skillDistributionText);
-    const score = calculateATSScore(scoreText);
-
-    console.log(
-      strengths,
-      missing,
-      improvement,
-      ats,
-      score,
-      scoreJustification,
-      skillsAnalysis,
-      skillDistribution,
-    );
-
-    return NextResponse.json({
-      message: "Resume analysis submitted successfully.",
-      role,
-      strengths,
-      missing,
-      improvement,
-      ats,
-      score,
-      scoreJustification,
-      skillsAnalysis,
-      skillDistribution,
-    });
-  } catch (error) {
-    console.error("Error processing resume analysis:", error);
-    return NextResponse.json(
-      { error: "Failed to analyze resume." },
-      { status: 500 },
+      { "Retry-After": String(limit.retryAfterSeconds) },
     );
   }
-}
-function extractSection(match: RegExpMatchArray | null): string {
-  return match ? match[1].trim() : "";
-}
 
-function splitPoints(text: string, bullet: string): string[] {
-  return text
-    .split(bullet)
-    .map((point) => point.trim())
-    .filter((point) => point.length > 0);
-}
+  let formData: FormData;
 
-function parseSkillsAnalysis(text: string): { skill: string; score: number }[] {
-  const lines = text
-    .split("🔧")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+  try {
+    formData = await request.formData();
+  } catch {
+    return jsonError(400, {
+      error: "The request body could not be read. Submit the form again.",
+      code: "VALIDATION_ERROR",
+    });
+  }
 
-  return lines.map((line) => {
-    const [skill, scoreStr] = line.split(":").map((s) => s.trim());
-    return {
-      skill,
-      score: Number(scoreStr),
-    };
-  });
-}
-function parseSkillDistribution(
-  text: string,
-): { name: string; value: number }[] {
-  const lines = text
-    .split("🧰")
-    .map((line) => line.trim())
-    .filter((line) => line.length > 0);
+  try {
+    const input = await parseAnalyzeRequest(formData);
+    const cacheKey = hashAnalysisKey(input);
+    const cached = analysisCache.get(cacheKey);
 
-  return lines.map((line) => {
-    const [name, valueStr] = line.split(":").map((s) => s.trim());
-    return {
-      name,
-      value: Number(valueStr),
-    };
-  });
-}
+    if (cached) {
+      logEvent("analysis_cache_hit", { fileType: cached.meta.fileType });
+      const response: AnalyzeResponse = {
+        ...cached,
+        meta: { ...cached.meta, cached: true },
+      };
+      return NextResponse.json(response, {
+        headers: { "X-Cache": "HIT" },
+      });
+    }
 
-function parseScoreComponent(text: string, label: string): number {
-  const match = text.match(new RegExp(`${label}:\\s*(\\d+)`));
-  return match ? parseInt(match[1], 10) : 0;
-}
+    const response = await analyzeResume(input);
+    analysisCache.set(cacheKey, response);
 
-function calculateATSScore(componentText: string): number {
-  const keyword = parseScoreComponent(componentText, "🔢Keyword Match");
-  const formatting = parseScoreComponent(
-    componentText,
-    "🔢Formatting Compatibility",
-  );
-  const content = parseScoreComponent(
-    componentText,
-    "🔢Content Quality & Clarity",
-  );
-  const missing = parseScoreComponent(
-    componentText,
-    "🔢Missing Critical Areas",
-  );
-  const improvement = parseScoreComponent(
-    componentText,
-    "🔢Improvement Suggestions",
-  );
+    return NextResponse.json(response, {
+      headers: { "X-Cache": "MISS" },
+    });
+  } catch (error) {
+    if (error instanceof AppError) {
+      logEvent("analysis_rejected", {
+        code: error.code,
+        status: error.status,
+      });
+      return jsonError(
+        error.status,
+        {
+          error: error.message,
+          code: error.code,
+          details: error.details,
+          retryAfter: error.retryAfter,
+        },
+        error.retryAfter
+          ? { "Retry-After": String(error.retryAfter) }
+          : undefined,
+      );
+    }
 
-  const finalScore =
-    keyword * 0.4 +
-    formatting * 0.2 +
-    content * 0.2 +
-    missing * 0.1 +
-    improvement * 0.1;
-
-  return Math.trunc(finalScore);
+    logEvent("analysis_failed", { errorName: getErrorName(error) });
+    return jsonError(500, {
+      error: "Something went wrong while analyzing this resume. Please retry.",
+      code: "INTERNAL_ERROR",
+    });
+  }
 }

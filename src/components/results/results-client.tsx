@@ -1,0 +1,91 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useAnalysis } from "@/context/AnalysisContext";
+import { ResultsHeader } from "@/components/results/results-header";
+import { HistoryBar } from "@/components/results/history-bar";
+import { ReportView } from "@/components/results/report-view";
+import { CompareView } from "@/components/results/compare-view";
+import {
+  EmptyState,
+  ResultsSkeleton,
+  StorageErrorState,
+} from "@/components/results/states";
+
+export function ResultsClient() {
+  const {
+    status,
+    entries,
+    activeId,
+    active,
+    storageError,
+    selectEntry,
+    deleteEntry,
+    clearAll,
+  } = useAnalysis();
+  const [comparing, setComparing] = useState(false);
+
+  useEffect(() => {
+    if (entries.length < 2) setComparing(false);
+  }, [entries.length]);
+
+  const activeIndex = active
+    ? Math.max(
+        0,
+        entries.findIndex((entry) => entry.id === active.id),
+      )
+    : 0;
+
+  return (
+    <div className="min-h-screen bg-canvas">
+      <ResultsHeader />
+
+      {status === "idle" || status === "loading" ? <ResultsSkeleton /> : null}
+      {status === "error" ? <StorageErrorState /> : null}
+      {status === "ready" && !active ? <EmptyState /> : null}
+
+      {status === "ready" && active ? (
+        <main
+          id="main-content"
+          className="mx-auto max-w-[1240px] px-5 md:px-8"
+        >
+          <div className="border-b border-hairline py-5">
+            <HistoryBar
+              entries={entries}
+              activeId={activeId}
+              comparing={comparing}
+              onSelect={(id) => {
+                selectEntry(id);
+                setComparing(false);
+                const reduced = window.matchMedia(
+                  "(prefers-reduced-motion: reduce)",
+                ).matches;
+                window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+              }}
+              onClear={clearAll}
+              onToggleCompare={() => setComparing((value) => !value)}
+            />
+          </div>
+
+          {comparing ? (
+            <div className="py-8 md:py-10">
+              <CompareView entries={entries} />
+            </div>
+          ) : (
+            <ReportView
+              entry={active}
+              index={activeIndex}
+              total={entries.length}
+              storageError={storageError}
+              onRemove={deleteEntry}
+            />
+          )}
+
+          <p aria-live="polite" className="sr-only">
+            {`Showing report: ${active.label}.`}
+          </p>
+        </main>
+      ) : null}
+    </div>
+  );
+}

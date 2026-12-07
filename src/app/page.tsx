@@ -1,21 +1,27 @@
-"use client";
-
-import FAQSection from "@/components/ui/landing/faqSection";
-import FeaturePreview from "@/components/ui/landing/featurePreview";
-import HeroSection from "@/components/ui/landing/heroSection";
-import HowItWorks from "@/components/ui/landing/howItWorks";
-import TransformationPreview from "@/components/ui/landing/transformationPreview";
-
+import { BentoGrid } from "@/components/landing/bento-grid";
+import { Faq } from "@/components/landing/faq";
+import { Hero } from "@/components/landing/hero";
+import { Pipeline } from "@/components/landing/pipeline";
+import { RewriteLab } from "@/components/landing/rewrite-lab";
+import { RubricStrip } from "@/components/landing/rubric-strip";
+import { SiteFooter } from "@/components/landing/site-footer";
+import { SiteHeader } from "@/components/landing/site-header";
+import { Specimens } from "@/components/landing/specimens";
 
 export default function Home() {
   return (
     <>
-      <HeroSection />
-      <FeaturePreview />
-      <HowItWorks />
-      <TransformationPreview />
-      <FAQSection />
+      <SiteHeader />
+      <main id="main-content">
+        <Hero />
+        <BentoGrid />
+        <Specimens />
+        <RewriteLab />
+        <RubricStrip />
+        <Pipeline />
+        <Faq />
+      </main>
+      <SiteFooter />
     </>
   );
 }
-
